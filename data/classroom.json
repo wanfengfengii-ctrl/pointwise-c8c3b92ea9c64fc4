@@ -1,0 +1,26 @@
+{
+  "templates": {
+    "blank": {"width": 10, "height": 2, "strokes": []},
+    "guide": {"width": 10, "height": 2, "strokes": [
+      {"stroke_id": "guide-line", "layer": 0, "cells": [[0, 0], [1, 0]]}
+    ]}
+  },
+  "steps": [
+    {"save": "lesson", "via": "http", "action": "open", "body": {"course_id": "weekend", "template_id": "blank"}},
+    {"save": "painted", "via": "http", "action": "paint", "body": {"work_id": {"ref": "lesson.work_id"}, "stroke_id": "practice", "layer": 1, "cells": [[0,0], [1,0], [2,0], [3,0]]}},
+    {"save": "claimed", "via": "http", "action": "view", "terminal": "assistant", "body": {"frame_id": {"ref": "painted.frame_id"}, "claim": true}},
+    {"via": "control", "action": "pause"},
+    {"save": "offline", "via": "local", "action": "select", "terminal": "assistant", "body": {"selection_id": "S", "frame_id": {"ref": "claimed.frame_id"}, "rect": [1,0,3,1]}},
+    {"save": "arranged", "via": "http", "action": "arrange", "body": {"work_id": {"ref": "lesson.work_id"}, "cut_x": 2, "dx": 4, "dy": 0}},
+    {"save": "copied", "via": "http", "action": "copy", "body": {"frame_id": {"ref": "claimed.frame_id"}, "demo_id": "example"}},
+    {"save": "later", "via": "http", "action": "paint", "body": {"work_id": {"ref": "lesson.work_id"}, "stroke_id": "later", "layer": 2, "cells": [[2,0]]}},
+    {"save": "pending", "via": "http", "action": "receipt", "body": {"course_id": "weekend", "selection_id": "S"}},
+    {"via": "control", "action": "resume"},
+    {"save": "receipt", "via": "http", "action": "deliver", "terminal": "assistant", "body": {"selection_id": {"ref": "offline.selection_id"}, "frame_id": {"ref": "offline.frame_id"}, "rect": {"ref": "offline.rect"}}},
+    {"save": "current", "via": "http", "action": "view", "body": {"work_id": {"ref": "lesson.work_id"}}},
+    {"save": "old", "via": "http", "action": "view", "body": {"frame_id": {"ref": "claimed.frame_id"}}},
+    {"save": "example", "via": "http", "action": "view", "body": {"work_id": "example"}},
+    {"save": "replayed", "via": "http", "action": "deliver", "terminal": "assistant", "body": {"selection_id": "S", "frame_id": {"ref": "offline.frame_id"}, "rect": {"ref": "offline.rect"}}},
+    {"save": "closure", "via": "http", "action": "close", "body": {"course_id": "weekend"}}
+  ]
+}
