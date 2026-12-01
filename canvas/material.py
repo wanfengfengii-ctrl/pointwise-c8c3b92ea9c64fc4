@@ -130,3 +130,33 @@ def copy_snapshot_material(db, work_id, bounds, cells):
            VALUES (?, 'sheet', ?, ?, ?)''',
         ((work_id, cell.stroke_id, cell.x, cell.y) for cell in ordered),
     )
+
+
+def create_snapshot_work(db, work_id, bounds, cells, piece_id, dx, dy):
+    """Create a work that starts as a single piece carrying the given cells.
+
+    Positions stay local to the piece; the supplied placement reproduces the
+    source frame. Returns each source cell paired with its new cell row id.
+    """
+    db.execute(
+        'INSERT INTO material_works(work_id, width, height) VALUES (?, ?, ?)',
+        (work_id, bounds.width, bounds.height),
+    )
+    db.execute(
+        'INSERT INTO pieces(work_id, piece_id, dx, dy) VALUES (?, ?, ?, ?)',
+        (work_id, piece_id, str(dx), str(dy)),
+    )
+    strokes = {cell.stroke_id: (cell.layer, cell.paint_order) for cell in cells}
+    db.executemany(
+        'INSERT INTO strokes(work_id, stroke_id, layer, paint_order) VALUES (?, ?, ?, ?)',
+        ((work_id, stroke, str(layer), order) for stroke, (layer, order) in strokes.items()),
+    )
+    inserted = []
+    for cell in sorted(cells, key=MaterialCell.piece_order):
+        result = db.execute(
+            '''INSERT INTO material_cells(work_id, piece_id, stroke_id, local_x, local_y)
+               VALUES (?, ?, ?, ?, ?)''',
+            (work_id, piece_id, cell.stroke_id, cell.local_x, cell.local_y),
+        )
+        inserted.append((cell, result.lastrowid))
+    return tuple(inserted)

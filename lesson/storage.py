@@ -19,7 +19,9 @@ def open_store(path):
 
 def initialize_store(db):
     from canvas.material import CANVAS_SCHEMA
+    from handoffs.store import HANDOFF_SCHEMA
     from lesson.closure import CLOSURE_SCHEMA
+    from lesson.sequence import SEQUENCE_SCHEMA
     from lesson.session import LESSON_SCHEMA
     from projection.history import FRAME_SCHEMA
     from receipts.issuance import RECEIPT_SCHEMA
@@ -27,7 +29,8 @@ def initialize_store(db):
     from terminal.views import TERMINAL_VIEW_SCHEMA
 
     schemas = (LESSON_SCHEMA, CANVAS_SCHEMA, FRAME_SCHEMA, TERMINAL_VIEW_SCHEMA,
-               SELECTION_SCHEMA, RECEIPT_SCHEMA, CLOSURE_SCHEMA)
+               SELECTION_SCHEMA, RECEIPT_SCHEMA, CLOSURE_SCHEMA, SEQUENCE_SCHEMA,
+               HANDOFF_SCHEMA)
     try:
         db.executescript('BEGIN IMMEDIATE;\n' + '\n'.join(schemas) + '\nCOMMIT;')
     except BaseException:

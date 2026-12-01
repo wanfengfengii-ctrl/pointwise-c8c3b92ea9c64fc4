@@ -12,6 +12,10 @@ from urllib.request import ProxyHandler, Request, build_opener
 from canvas.cutting import arrange_work
 from canvas.grid import require_integer
 from canvas.strokes import record_stroke
+from handoffs.errors import PendingHandoff
+from handoffs.service import (
+    cancel_handoff, confirm_handoff, prepare_handoff, status_handoff,
+)
 from lesson.closure import close_lesson
 from lesson.examples import run_classroom_day
 from lesson.session import create_demo, find_work_course, open_lesson
@@ -98,6 +102,27 @@ def _arrange(db, payload):
     }
 
 
+def _handoffs(db, payload):
+    _fields(payload, ('operation', 'handoff_id'), ('work_id', 'frame_id', 'demo_id'))
+    operation = payload['operation']
+    handoff_id = require_identifier(payload['handoff_id'], 'handoff_id')
+    if operation == 'prepare':
+        _fields(payload, ('operation', 'handoff_id', 'work_id', 'frame_id', 'demo_id'))
+        work_id = require_identifier(payload['work_id'], 'work_id')
+        demo_id = require_identifier(payload['demo_id'], 'demo_id')
+        return prepare_handoff(db, handoff_id, work_id, _frame_id(payload['frame_id']), demo_id)
+    if operation == 'confirm':
+        _fields(payload, ('operation', 'handoff_id'))
+        return confirm_handoff(db, handoff_id)
+    if operation == 'cancel':
+        _fields(payload, ('operation', 'handoff_id'))
+        return cancel_handoff(db, handoff_id)
+    if operation == 'status':
+        _fields(payload, ('operation', 'handoff_id'))
+        return status_handoff(db, handoff_id)
+    raise ValueError('unknown handoff operation')
+
+
 def _execute(db, data, action, payload, terminal_id):
     if action == 'open':
         _fields(payload, ('course_id', 'template_id'))
@@ -132,6 +157,8 @@ def _execute(db, data, action, payload, terminal_id):
     if action == 'close':
         _fields(payload, ('course_id',))
         return close_lesson(db, require_identifier(payload['course_id'], 'course_id')).payload()
+    if action == 'handoffs':
+        return _handoffs(db, payload)
     raise LookupError('unknown operation')
 
 
@@ -139,7 +166,7 @@ def dispatch_request(db, data, action, payload, terminal_id=None):
     if not isinstance(payload, dict):
         raise ValueError('request body must be a JSON object')
     write = (
-        action in {'open', 'paint', 'arrange', 'copy', 'deliver', 'close'}
+        action in {'open', 'paint', 'arrange', 'copy', 'deliver', 'close', 'handoffs'}
         or (action == 'select' and set(payload) != {'selection_id'})
         or (action == 'view' and payload.get('claim') is True)
     )
@@ -183,6 +210,8 @@ class ClassroomRequestHandler(BaseHTTPRequestHandler):
             self._send(409, {'error': str(error)})
         except PermissionError as error:
             self._send(403, {'error': str(error)})
+        except PendingHandoff as error:
+            self._send(202, error.payload())
         except LookupError as error:
             self._send(404, {'error': str(error)})
         except (ValueError, TimeoutError) as error:

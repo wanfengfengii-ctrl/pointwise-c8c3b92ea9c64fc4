@@ -2,6 +2,7 @@ from dataclasses import dataclass
 import json
 
 from canvas.grid import CellRect, parse_cell_rect
+from lesson.sequence import next_sequence
 from lesson.storage import ConflictError
 from terminal.views import read_claimed_view
 
@@ -58,6 +59,7 @@ def save_offline_selection(db, terminal_id, selection_id, frame_id, raw_rect):
             raise ConflictError('selection number is already bound to other parameters')
         return selection
     claim = read_claimed_view(db, terminal_id, frame_id)
+    next_sequence(db, 'selection', selection_id)
     db.execute(
         '''INSERT INTO selections(selection_id, terminal_id, course_id, frame_id, rect)
            VALUES (?, ?, ?, ?, ?)''',

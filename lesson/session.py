@@ -38,7 +38,7 @@ def read_lesson(db, course_id):
     return dict(row)
 
 
-def _register_work(db, course_id, work_id, kind):
+def register_work(db, course_id, work_id, kind):
     if db.execute('SELECT 1 FROM works WHERE work_id = ?', (work_id,)).fetchone():
         raise ConflictError('work number already exists')
     db.execute('INSERT INTO works VALUES (?, ?, ?)', (work_id, course_id, kind))
@@ -51,7 +51,7 @@ def open_lesson(db, classroom_data, course_id, template_id):
         return dict(existing)
     work_id = f'original:{course_id}'
     db.execute('INSERT INTO lessons VALUES (?, ?, ?)', (course_id, template_id, 'open'))
-    _register_work(db, course_id, work_id, 'original')
+    register_work(db, course_id, work_id, 'original')
     create_material_work(db, work_id, template.bounds)
     for stroke in template.strokes:
         record_stroke(db, work_id, stroke.stroke_id, stroke.cells, stroke.layer)
@@ -72,6 +72,6 @@ def create_demo(db, frame_id, demo_id):
     source = load_frame(db, frame_id)
     if demo_id.startswith('original:'):
         raise ConflictError('work number is reserved for course originals')
-    _register_work(db, source.course_id, demo_id, 'demo')
+    register_work(db, source.course_id, demo_id, 'demo')
     copy_snapshot_material(db, demo_id, source.rendered.bounds, source.rendered.materials)
     return publish_current_frame(db, source.course_id, demo_id)
